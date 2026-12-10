@@ -1,0 +1,57 @@
+🚗 *Proiect ML - Partea 1: Date & Model (Jupyter Notebook)*
+
+*1. Setup inițial:*
+Instalează librăriile din proiect cu comanda:
+`pip install -r requirements.txt`
+
+*2. Unde lucrezi:*
+- `data/masini_sh.csv` (setul de date)
+- `notebooks/analiza_si_antrenare.ipynb` (codul tău)
+
+*3. Ce ai de făcut:*
+- *Curățare date (`pandas`):* Încarci CSV-ul, verifici valorile lipsă (`isnull().sum()`) și le elimini sau le completezi.
+- *Vizualizare (`seaborn` / `matplotlib`):* Faci câteva grafice pentru documentație (distribuția prețurilor, kilometraj vs. preț, heatmap de corelații).
+- *Pregătire variabile:* Păstrezi strict aceste 4 coloane de intrare, în ordinea asta:
+  1. `an_fabricatie`
+  2. `kilometraj` (valoare întreagă, ex: 150000)
+  3. `capacitate_cm3`
+  4. `putere_cp`
+  Și coloana țintă: `pret`
+- *Antrenare (`scikit-learn`):* Împarți datele (`train_test_split` 80/20), aplici `StandardScaler` și antrenezi `LinearRegression`.
+- *Evaluare:* Calculezi scorul $R^2$ și eroarea MSE.
+- *Export:* Salvezi modelul și scaler-ul cu `joblib` în folderul `models/`:
+  -> `models/model_auto.pkl`
+  -> `models/scaler.pkl`
+
+*4. Livrabil final:*
+La final îmi trimiți doar cele două fișiere `.pkl` ca să le pun în aplicația web.
+
+
+🌐 *Proiect ML - Partea 2: Aplicație Web (Flask)*
+
+*1. Setup inițial:*
+Instalează librăriile din proiect cu comanda:
+`pip install -r requirements.txt`
+
+*2. Unde lucrezi:*
+- `app.py` (serverul Flask)
+- `templates/index.html` (interfața web)
+- `mock_model.py` (script temporar de test)
+
+*3. Ce ai de făcut:*
+- *Testare independentă:* Rulezi o dată `mock_model.py` ca să generezi fișiere `.pkl` de test în `models/` și să poți lucra fără să aștepți după datele reale.
+- *Interfața (`templates/index.html`):* Faci un formular (`method="POST"`, `action="/predict"`) cu 4 câmpuri numerice în *exact* această ordine:
+  1. An fabricație
+  2. Kilometraj (ex: 150000)
+  3. Capacitate cilindrică (cm³)
+  4. Putere (CP)
+- *Backend (`app.py`):*
+  - Încarci `models/model_auto.pkl` și `models/scaler.pkl` cu `joblib.load()`.
+  - Ruta `/` afișează formularul.
+  - Ruta `/predict` ia datele din formular, le trece prin `scaler.transform()`, face predicția cu `model.predict()` și trimite prețul estimat înapoi în HTML.
+- *Validare:* Pui un `try/except` pe conversia datelor ca să nu crape aplicația dacă cineva introduce valori greșite.
+
+*4. Integrare finală:*
+Când primesc fișierele `.pkl` finale antrenate pe datele reale, doar le suprascrii în folderul `models/` și aplicația e gata.
+
+tu o sa faci partea de web iar eu ma ocup de partea de date adica tu vei fi persoana 2 si eu persoana 1

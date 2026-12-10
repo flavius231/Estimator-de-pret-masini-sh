@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estimator Preț Mașini SH</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            max-width: 1120px;
+            width: 100%;
+            align-items: stretch;
+            justify-content: center;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+            max-width: 440px;
+            width: 100%;
+            padding: 32px;
+        }
+
+        .chart-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+            flex: 1 1 520px;
+            max-width: 656px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .chart-card h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 6px;
+        }
+
+        .chart-wrapper {
+            margin-top: 8px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #334155;
+            background: #0f172a;
+        }
+
+        .chart-wrapper canvas {
+            display: block;
+            width: 100%;
+            height: 390px;
+            cursor: pointer;
+        }
+
+        .point-details {
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #0f172a;
+            border: 1px solid #38bdf8;
+            display: none;
+        }
+
+        .point-details-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+
+        .point-details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px 14px;
+            font-size: 0.85rem;
+        }
+
+        .point-details-item span {
+            display: block;
+            color: #94a3b8;
+            font-size: 0.78rem;
+            margin-bottom: 2px;
+        }
+
+        .point-details-item strong {
+            color: #f8fafc;
+        }
+
+        .chart-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .chart-tab {
+            width: auto;
+            margin-top: 0;
+            padding: 7px 13px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .chart-tab:hover {
+            background: #1e293b;
+            border-color: #38bdf8;
+            color: #f8fafc;
+        }
+
+        .chart-tab.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+
+        .chart-meta {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 6px;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+        }
+
+        button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .alert {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+            text-align: center;
+        }
+
+        .alert-success .price {
+            display: block;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #a7f3d0;
+            margin-top: 4px;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <main class="card">
+            <h1>Estimator Preț Mașini SH</h1>
+            <p class="subtitle">Introdu caracteristicile mașinii pentru a estima prețul în euro (EUR).</p>
+
+        <form method="POST" action="/predict">
+            <div class="form-group">
+                <label for="an_fabricatie">An fabricație (1990–2026)</label>
+                <input
+                    type="number"
+                    id="an_fabricatie"
+                    name="an_fabricatie"
+                    placeholder="ex: 2015"
+                    step="1"
+                    min="1990"
+                    max="2026"
+                    value="{{ form_data.get('an_fabricatie', '') if form_data else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="kilometraj">Kilometraj (0–1.000.000 km)</label>
+                <input
+                    type="number"
+                    id="kilometraj"
+                    name="kilometraj"
+                    placeholder="ex: 150000"
+                    step="1"
+                    min="0"
+                    max="1000000"
+                    value="{{ form_data.get('kilometraj', '') if form_data else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="capacitate_cm3">Capacitate cilindrică (max 5000 cm³)</label>
+                <input
+                    type="number"
+                    id="capacitate_cm3"
+                    name="capacitate_cm3"
+                    placeholder="ex: 1498"
+                    step="any"
+                    min="1"
+                    max="5000"
+                    value="{{ form_data.get('capacitate_cm3', '') if form_data else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="putere_cp">Putere (max 800 CP)</label>
+                <input
+                    type="number"
+                    id="putere_cp"
+                    name="putere_cp"
+                    placeholder="ex: 105"
+                    step="any"
+                    min="1"
+                    max="800"
+                    value="{{ form_data.get('putere_cp', '') if form_data else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="marca">Marcă</label>
+                <select id="marca" name="marca" required>
+                    <option value="" disabled {% if not form_data.get('marca') %}selected{% endif %}>Alege marca</option>
+                    {% for opt in cat_options.get('marca', []) %}
+                    <option value="{{ opt }}" {% if form_data.get('marca') == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="model">Model (opțional)</label>
+                <select id="model" name="model">
+                    <option value="">Oricare model (opțional)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="combustibil">Combustibil</label>
+                <select id="combustibil" name="combustibil" required>
+                    <option value="" disabled {% if not form_data.get('combustibil') %}selected{% endif %}>Alege combustibilul</option>
+                    {% for opt in cat_options.get('combustibil', []) %}
+                    <option value="{{ opt }}" {% if form_data.get('combustibil') == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="transmisie">Transmisie</label>
+                <select id="transmisie" name="transmisie" required>
+                    <option value="" disabled {% if not form_data.get('transmisie') %}selected{% endif %}>Alege transmisia</option>
+                    {% for opt in cat_options.get('transmisie', []) %}
+                    <option value="{{ opt }}" {% if form_data.get('transmisie') == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit">Estimează prețul</button>
+        </form>
+
+        {% if pret_estimat is not none %}
+        <div class="alert alert-success">
+            Preț estimat:
+            <span class="price">{{ pret_estimat }}</span>
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="alert alert-error">
+            {{ error }}
+        </div>
+        {% endif %}
+        </main>
+
+        <script>
+        (() => {
+            const brandModels = {{ brand_models | tojson }};
+            const initialModel = {{ form_data.get('model', '') | tojson }};
+            const brandSelect = document.getElementById("marca");
+            const modelSelect = document.getElementById("model");
+
+            function updateModelOptions(selectedModel) {
+                if (!brandSelect || !modelSelect) return;
+                const brand = brandSelect.value;
+                const models = brandModels[brand] || [];
+
+                modelSelect.innerHTML = "";
+                const defaultOpt = document.createElement("option");
+                defaultOpt.value = "";
+                defaultOpt.textContent = brand
+                    ? "Oricare model (opțional)"
+                    : "Selectează mai întâi marca (opțional)";
+                modelSelect.appendChild(defaultOpt);
+
+                models.forEach((m) => {
+                    const opt = document.createElement("option");
+                    opt.value = m;
+                    opt.textContent = m;
+                    if (selectedModel && m === selectedModel) {
+                        opt.selected = true;
+                    }
+                    modelSelect.appendChild(opt);
+                });
+
+                modelSelect.disabled = !brand;
+            }
+
+            if (brandSelect && modelSelect) {
+                brandSelect.addEventListener("change", () => updateModelOptions(""));
+                updateModelOptions(initialModel);
+            }
+        })();
+    </script>
+
+    {% if charts %}
+        <section class="chart-card" aria-label="Grafic comparativ">
+            <div>
+                <h2>Evaluare model: <span id="chartTitleLabel">{{ charts['general']['label'] }}</span> (<span id="chartDesc">{{ charts['general']['desc'] }}</span>)</h2>
+                <p class="subtitle">Selectează o categorie de preț și dă click pe orice punct pentru a vedea detaliile mașinii.</p>
+                <div class="chart-tabs" role="tablist" aria-label="Categorii grafice">
+                    {% for key in ['general', 'low', 'mid', 'high', 'luxury'] %}
+                    <button
+                        type="button"
+                        class="chart-tab {% if key == 'general' %}active{% endif %}"
+                        data-chart="{{ key }}"
+                        role="tab"
+                        aria-selected="{{ 'true' if key == 'general' else 'false' }}"
+                    >
+                        {{ charts[key]['label'] }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="comparisonChart" aria-label="Grafic valoare estimată versus valoare reală pe 100 de exemple"></canvas>
+                </div>
+                <div class="point-details" id="pointDetails" role="region" aria-live="polite"></div>
+            </div>
+            <div class="chart-meta">
+                <span>Eșantion: <strong id="chartCount">{{ charts['general']['count'] }}</strong> mașini (<span id="chartUniqueCount">{{ charts['general']['unique_count'] }}</span> puncte distincte • <span id="chartTotalTier">{{ charts['general']['total_in_tier'] }}</span> în categorie)</span>
+                <span>Eroare medie absolută (MAE): <strong id="chartMae">{{ charts['general']['mae'] }}</strong></span>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <script>
+        (() => {
+            const brandModels = {{ brand_models | tojson }};
+            const initialModel = {{ form_data.get('model', '') | tojson }};
+            const brandSelect = document.getElementById("marca");
+            const modelSelect = document.getElementById("model");
+
+            function updateModelOptions(selectedModel) {
+                if (!brandSelect || !modelSelect) return;
+                const brand = brandSelect.value;
+                const models = brandModels[brand] || [];
+
+                modelSelect.innerHTML = "";
+                const defaultOpt = document.createElement("option");
+                defaultOpt.value = "";
+                defaultOpt.textContent = brand
+                    ? "Oricare model (opțional)"
+                    : "Selectează mai întâi marca (opțional)";
+                modelSelect.appendChild(defaultOpt);
+
+                models.forEach((m) => {
+                    const opt = document.createElement("option");
+                    opt.value = m;
+                    opt.textContent = m;
+                    if (selectedModel && m === selectedModel) {
+                        opt.selected = true;
+                    }
+                    modelSelect.appendChild(opt);
+                });
+
+                modelSelect.disabled = !brand;
+            }
+
+            if (brandSelect && modelSelect) {
+                brandSelect.addEventListener("change", () => updateModelOptions(""));
+                updateModelOptions(initialModel);
+            }
+        })();
+    </script>
+
+    {% if charts %}
+    <script>
+        (() => {
+            const charts = {{ charts | tojson }};
+            const canvas = document.getElementById("comparisonChart");
+            const detailsBox = document.getElementById("pointDetails");
+            const titleLabelEl = document.getElementById("chartTitleLabel");
+            const descEl = document.getElementById("chartDesc");
+            const countEl = document.getElementById("chartCount");
+            const uniqueCountEl = document.getElementById("chartUniqueCount");
+            const totalTierEl = document.getElementById("chartTotalTier");
+            const maeEl = document.getElementById("chartMae");
+            const tabButtons = document.querySelectorAll(".chart-tab");
+            if (!canvas || !detailsBox || !charts.general) return;
+
+            const ctx = canvas.getContext("2d");
+            const pad = { top: 24, right: 24, bottom: 52, left: 74 };
+
+            const formatEur = (val) =>
+                Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+
+            let activeKey = "general";
+            let selectedIndex = -1;
+            let screenPoints = [];
+
+            function getMaxVal(points) {
+                if (activeKey === "general") {
+                    return 100000;
+                }
+                const maxValRaw = Math.max(
+                    ...points.map(p => Math.max(p.real, p.estimat)),
+                    1000
+                );
+                const step = Math.pow(10, Math.floor(Math.log10(maxValRaw))) / 2;
+                return Math.ceil(maxValRaw / step) * step;
+            }
+
+            function getTrendLine(points) {
+                const n = points.length;
+                if (n < 2) return null;
+                let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+                for (const p of points) {
+                    sumX += p.real;
+                    sumY += p.estimat;
+                    sumXY += p.real * p.estimat;
+                    sumXX += p.real * p.real;
+                }
+                const denom = n * sumXX - sumX * sumX;
+                if (Math.abs(denom) < 1e-9) return null;
+                const slope = (n * sumXY - sumX * sumY) / denom;
+                const intercept = (sumY - slope * sumX) / n;
+                return { slope, intercept };
+            }
+
+            function draw() {
+                const current = charts[activeKey];
+                const points = current.points;
+                const maxVal = getMaxVal(points);
+
+                const dpr = window.devicePixelRatio || 1;
+                const width = canvas.clientWidth;
+                const height = canvas.clientHeight;
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const plotW = width - pad.left - pad.right;
+                const plotH = height - pad.top - pad.bottom;
+
+                const toX = (v) => pad.left + (v / maxVal) * plotW;
+                const toY = (v) => pad.top + plotH - (v / maxVal) * plotH;
+
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(0, 0, width, height);
+
+                // Grid & ticks
+                const ticks = 5;
+                ctx.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+                ctx.lineWidth = 1;
+
+                for (let i = 0; i <= ticks; i++) {
+                    const val = (maxVal / ticks) * i;
+                    const x = toX(val);
+                    const y = toY(val);
+
+                    ctx.strokeStyle = "#1e293b";
+                    ctx.beginPath();
+                    ctx.moveTo(pad.left, y);
+                    ctx.lineTo(width - pad.right, y);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x, pad.top);
+                    ctx.lineTo(x, height - pad.bottom);
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#94a3b8";
+                    ctx.textAlign = "right";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(formatEur(val), pad.left - 8, y);
+
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "top";
+                    ctx.fillText(formatEur(val), x, height - pad.bottom + 8);
+                }
+
+                // Axes border
+                ctx.strokeStyle = "#334155";
+                ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+                // Axis labels
+                ctx.fillStyle = "#cbd5e1";
+                ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "bottom";
+                ctx.fillText("Valoare reală (€)", pad.left + plotW / 2, height - 8);
+
+                ctx.save();
+                ctx.translate(16, pad.top + plotH / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.textBaseline = "top";
+                ctx.fillText("Valoare estimată (€)", 0, 0);
+                ctx.restore();
+
+                // Ideal diagonal line y = x
+                ctx.save();
+                ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = "#34d399";
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(toX(0), toY(0));
+                ctx.lineTo(toX(maxVal), toY(maxVal));
+                ctx.stroke();
+                ctx.restore();
+
+                // Trend line of estimates (OLS)
+                const trend = getTrendLine(points);
+                if (trend) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(pad.left, pad.top, plotW, plotH);
+                    ctx.clip();
+                    ctx.strokeStyle = "#f59e0b";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(toX(0), toY(trend.intercept));
+                    ctx.lineTo(toX(maxVal), toY(trend.slope * maxVal + trend.intercept));
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Legend
+                ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
+                ctx.strokeStyle = "#334155";
+                ctx.fillRect(pad.left + 10, pad.top + 10, 224, 62);
+                ctx.strokeRect(pad.left + 10, pad.top + 10, 224, 62);
+
+                ctx.fillStyle = "#38bdf8";
+                ctx.beginPath();
+                ctx.arc(pad.left + 24, pad.top + 24, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+                ctx.textAlign = "left";
+                ctx.textBaseline = "middle";
+                ctx.fillText(`Exemple (${current.count} mașini / ${current.unique_count} unice)`, pad.left + 36, pad.top + 24);
+
+                ctx.save();
+                ctx.setLineDash([5, 3]);
+                ctx.strokeStyle = "#34d399";
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(pad.left + 17, pad.top + 41);
+                ctx.lineTo(pad.left + 31, pad.top + 41);
+                ctx.stroke();
+                ctx.restore();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.fillText("Predicție ideală (estimat = real)", pad.left + 36, pad.top + 41);
+
+                ctx.strokeStyle = "#f59e0b";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(pad.left + 17, pad.top + 58);
+                ctx.lineTo(pad.left + 31, pad.top + 58);
+                ctx.stroke();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.fillText("Linie estimări (tendință)", pad.left + 36, pad.top + 58);
+
+                // Points
+                screenPoints = points.map((p) => ({
+                    x: toX(p.real),
+                    y: toY(p.estimat),
+                    data: p,
+                }));
+
+                screenPoints.forEach((sp, idx) => {
+                    const isSelected = idx === selectedIndex;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, isSelected ? 7 : 4.5, 0, Math.PI * 2);
+                    ctx.fillStyle = isSelected ? "#f8fafc" : "rgba(56, 189, 248, 0.82)";
+                    ctx.fill();
+                    ctx.lineWidth = isSelected ? 2.2 : 1;
+                    ctx.strokeStyle = isSelected ? "#38bdf8" : "#0284c7";
+                    ctx.stroke();
+                });
+            }
+
+            tabButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const key = btn.dataset.chart;
+                    if (!key || !charts[key] || key === activeKey) return;
+
+                    activeKey = key;
+                    selectedIndex = -1;
+                    detailsBox.style.display = "none";
+
+                    tabButtons.forEach((b) => {
+                        const isActive = b.dataset.chart === key;
+                        b.classList.toggle("active", isActive);
+                        b.setAttribute("aria-selected", isActive ? "true" : "false");
+                    });
+
+                    const current = charts[key];
+                    if (titleLabelEl) titleLabelEl.textContent = current.label;
+                    if (descEl) descEl.textContent = current.desc;
+                    if (countEl) countEl.textContent = current.count;
+                    if (uniqueCountEl) uniqueCountEl.textContent = current.unique_count;
+                    if (totalTierEl) totalTierEl.textContent = current.total_in_tier;
+                    if (maeEl) maeEl.textContent = current.mae;
+
+                    draw();
+                });
+            });
+
+            canvas.addEventListener("click", (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                let bestIdx = -1;
+                let bestDist = 14;
+                for (let i = 0; i < screenPoints.length; i++) {
+                    const dx = screenPoints[i].x - mx;
+                    const dy = screenPoints[i].y - my;
+                    const d = Math.hypot(dx, dy);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = i;
+                    }
+                }
+
+                selectedIndex = bestIdx;
+                draw();
+
+                if (bestIdx === -1) {
+                    detailsBox.style.display = "none";
+                    return;
+                }
+
+                const p = screenPoints[bestIdx].data;
+                const errorEur = Math.abs(p.real - p.estimat);
+                detailsBox.innerHTML = `
+                    <div class="point-details-title">${p.marca} ${p.model}</div>
+                    <div class="point-details-grid">
+                        <div class="point-details-item"><span>Marcă</span><strong>${p.marca}</strong></div>
+                        <div class="point-details-item"><span>Model</span><strong>${p.model || "—"}</strong></div>
+                        <div class="point-details-item"><span>An fabricație</span><strong>${p.an}</strong></div>
+                        <div class="point-details-item"><span>Preț real</span><strong>${formatEur(p.real)}</strong></div>
+                        <div class="point-details-item"><span>Preț estimat</span><strong>${formatEur(p.estimat)}</strong></div>
+                        <div class="point-details-item"><span>Eroare (|real − estimat|)</span><strong>${formatEur(errorEur)}</strong></div>
+                    </div>
+                `;
+                detailsBox.style.display = "block";
+            });
+
+            window.addEventListener("resize", draw);
+            draw();
+        })();
+    </script>
+    {% endif %}
+</body>
+</html>

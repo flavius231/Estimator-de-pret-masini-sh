@@ -1,0 +1,189 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[romanian]{babel}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+
+\title[Estimator Preț Mașini SH]{Estimator de Preț pentru Mașini Second-Hand}
+\subtitle{Model de Machine Learning și Aplicație Web Flask}
+\author{Proiect Machine Learning}
+\date{\today}
+
+\begin{document}
+
+% Slide 1: Titlu
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Slide 2: Cuprins
+\begin{frame}{Cuprins}
+    \tableofcontents
+\end{frame}
+
+% Slide 3: Scop si Arhitectura
+\section{Scopul proiectului și arhitectura}
+\begin{frame}{Scopul proiectului și arhitectura generală}
+    \begin{block}{Obiectiv}
+        Construirea unei aplicații web capabile să estimeze prețul în \textbf{EUR} (numere întregi, fără zecimale) al unui autoturism second-hand pe baza caracteristicilor sale tehnice și de identificare.
+    \end{block}
+
+    \vspace{0.3cm}
+    \textbf{Fluxul de date și componente:}
+    \begin{enumerate}
+        \item \texttt{data/Car details v3.csv} — setul de date brut ($8.128$ înregistrări).
+        \item \texttt{converteste.py} — curățare, extragere și salvare în \texttt{data/masini\_sh.csv} ($7.906$ rânduri complete).
+        \item \texttt{train\_model.py} — antrenarea pipeline-ului ML și exportul în \texttt{models/model\_auto.pkl}.
+        \item \texttt{app.py} + \texttt{templates/index.html} — serverul Flask și interfața web interactivă.
+    \end{enumerate}
+
+    \vspace{0.2cm}
+    \begin{alertblock}{Stocarea datelor}
+        Proiectul nu folosește o bază de date externă (SQL/NoSQL); datele sunt stocate static în fișiere CSV, iar la rulare aplicația încarcă direct modelul serializat cu \texttt{joblib}.
+    \end{alertblock}
+\end{frame}
+
+% Slide 4: Setul de date si Preprocesarea
+\section{Setul de date și preprocesarea}
+\begin{frame}{Setul de date și preprocesarea}
+    \textbf{Variabilele de intrare (8 caracteristici):}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Numerice:}
+            \begin{itemize}
+                \item \texttt{an\_fabricatie} (anul fabricației)
+                \item \texttt{kilometraj} (km parcurși)
+                \item \texttt{capacitate\_cm3} (extras din \texttt{engine})
+                \item \texttt{putere\_cp} (convertit din \texttt{bhp} în \texttt{CP}: $\times 1.01387$)
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Categoriale:}
+            \begin{itemize}
+                \item \texttt{marca} (primul cuvânt din \texttt{name}, 32 mărci)
+                \item \texttt{model} (opțional, populat dinamic după marcă)
+                \item \texttt{combustibil} (\textit{Diesel, Petrol, CNG, LPG})
+                \item \texttt{transmisie} (\textit{Manual, Automatic})
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.4cm}
+    \begin{block}{Conversia monetară}
+        Prețurile originale din setul de date sunt exprimate în rupii indiene (INR). Aplicația le convertește în euro folosind rata \texttt{INR\_TO\_EUR = 1 / 90} și le rotunjește la cel mai apropiat număr întreg.
+    \end{block}
+\end{frame}
+
+% Slide 5: Evolutia modelului ML
+\section{Modelul de Machine Learning}
+\begin{frame}{Evoluția modelului: LinearRegression vs. RandomForestRegressor}
+    \begin{itemize}
+        \item \textbf{Varianta inițială (\texttt{LinearRegression}):} antrenată doar pe cele 4 variabile numerice, a obținut $R^2 \approx 0.565$. Estimările se plafonau peste $\sim 20.000$ EUR din cauza lipsei mărcii și a relației neliniare dintre specificații și preț.
+        \item \textbf{Varianta finală (\texttt{RandomForestRegressor}):} antrenată pe toate cele 8 variabile (inclusiv cu augmentare \texttt{model=""} pentru cazul opțional) folosind un \texttt{Pipeline} \texttt{scikit-learn}:
+        \begin{itemize}
+            \item \texttt{StandardScaler} pentru variabilele numerice;
+            \item \texttt{OneHotEncoder(handle\_unknown="ignore")} pentru variabilele categoriale;
+            \item \texttt{RandomForestRegressor(n\_estimators=150, random\_state=42)}.
+        \end{itemize}
+    \end{itemize}
+
+    \vspace{0.25cm}
+    \begin{table}
+        \centering
+        \small
+        \begin{tabular}{lcc}
+            \toprule
+            \textbf{Model} & \textbf{Scor $R^2$} & \textbf{MAE (test / eșantion)} \\
+            \midrule
+            LinearRegression (4 variabile) & $0.565$ & $3.320$ € \\
+            RandomForestRegressor (fără model) & $0.9829$ & $733$ € \\
+            RandomForestRegressor (cu model) & $\mathbf{0.9845}$ & $\mathbf{681}$ € \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+% Slide 6: Aplicatia Web si Validarea
+\section{Aplicația Web și validarea datelor}
+\begin{frame}{Aplicația Web (Flask) și limitele de validare}
+    \textbf{Rute implementate în \texttt{app.py}:}
+    \begin{itemize}
+        \item \texttt{GET /} — afișează formularul, opțiunile dinamice din CSV și graficele comparative.
+        \item \texttt{POST /predict} — validează datele, rulează predicția și afișează prețul estimat în EUR (ex. \texttt{4.689 €}, \texttt{57.332 €}).
+    \end{itemize}
+
+    \vspace{0.3cm}
+    \textbf{Reguli de validare (client HTML + server Python):}
+    \begin{table}
+        \centering
+        \begin{tabular}{ll}
+            \toprule
+            \textbf{Câmp} & \textbf{Interval permis} \\
+            \midrule
+            An fabricație & $1990 - 2026$ \\
+            Kilometraj & $0 - 1.000.000$ km \\
+            Capacitate cilindrică & $> 0$ și maxim $5.000\text{ cm}^3$ \\
+            Putere & $> 0$ și maxim $800$ CP \\
+            Marcă / Combustibil / Transmisie & Valori valide din setul de date \\
+            Model (opțional) & Opțional; dacă e ales, validat pentru marcă \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+% Slide 7: Evaluarea vizuala interactiva
+\section{Evaluarea vizuală interactivă}
+\begin{frame}{Grafice comparative pe 5 categorii de preț}
+    Interfața include un grafic interactiv HTML5 \texttt{<canvas>} cu 5 tab-uri selectabile, fiecare având \textbf{100 de mașini} (graficul \textit{General} este stratificat pe tranșe de $10.000$ € până la $100.000$ €):
+
+    \vspace{0.2cm}
+    \begin{table}
+        \centering
+        \small
+        \begin{tabular}{llccc}
+            \toprule
+            \textbf{Categorie} & \textbf{Interval preț} & \textbf{Eșantion} & \textbf{Puncte distincte} & \textbf{MAE (\%)} \\
+            \midrule
+            General & $0 - 100.000$ € & $100$ & $66$ & $506$ € ($2.6\%$) \\
+            Low Price & $0 - 10.000$ € & $100$ & $100$ & $197$ € ($6.4\%$) \\
+            Mid Price & $10.000 - 30.000$ € & $100$ & $86$ & $466$ € ($3.1\%$) \\
+            High Price & $30.000 - 50.000$ € & $100$ & $36$ & $310$ € ($0.9\%$) \\
+            Luxury & Peste $50.000$ € & $100$ & $20$ & $412$ € ($0.6\%$) \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vspace{0.2cm}
+    \begin{itemize}
+        \item \textbf{Linia verde punctată:} predicția ideală ($\text{estimat} = \text{real}$).
+        \item \textbf{Linia portocalie continuă:} linia de tendință a estimărilor (regresie OLS).
+        \item \textbf{Interactivitate la click:} click pe orice punct afișează sub grafic o casetă cu \textit{Marcă, Model, An fabricație, Preț real, Preț estimat} și \textit{Eroare} ($|\text{real} - \text{estimat}|$).
+    \end{itemize}
+\end{frame}
+
+% Slide 8: Concluzii
+\section{Concluzii}
+\begin{frame}{Concluzii și posibile extinderi}
+    \begin{block}{Rezultate obținute}
+        \begin{itemize}
+            \item Acuratețe ridicată ($R^2 = 0.9821$) pe întreg spectrul de prețuri, inclusiv segmentul \textit{Luxury} ($> 50.000$ €).
+            \item Interfață web modernă, validare completă și vizualizare interactivă pe categorii de preț.
+        \end{itemize}
+    \end{block}
+
+    \vspace{0.3cm}
+    \textbf{Direcții viitoare de dezvoltare:}
+    \begin{itemize}
+        \item Adăugarea unei baze de date (ex. SQLite / PostgreSQL) pentru salvarea istoricului estimărilor.
+        \item Includerea unor caracteristici suplimentare din setul brut (\texttt{owner}, \texttt{seats}, \texttt{mileage}).
+        \item Preluarea automată a cursului valutar EUR/INR printr-un API extern.
+    \end{itemize}
+\end{frame}
+
+\end{document}
