@@ -246,167 +246,128 @@
     </style>
 </head>
 <body>
+    {% set safe_form = form_data or {} %}
     <div class="layout">
         <main class="card">
             <h1>Estimator Preț Mașini SH</h1>
             <p class="subtitle">Introdu caracteristicile mașinii pentru a estima prețul în euro (EUR).</p>
 
-        <form method="POST" action="/predict">
-            <div class="form-group">
-                <label for="an_fabricatie">An fabricație (1990–2026)</label>
-                <input
-                    type="number"
-                    id="an_fabricatie"
-                    name="an_fabricatie"
-                    placeholder="ex: 2015"
-                    step="1"
-                    min="1990"
-                    max="2026"
-                    value="{{ form_data.get('an_fabricatie', '') if form_data else '' }}"
-                    required
-                >
+            <form method="POST" action="/predict">
+                <div class="form-group">
+                    <label for="an_fabricatie">An fabricație (1990–2026)</label>
+                    <input
+                        type="number"
+                        id="an_fabricatie"
+                        name="an_fabricatie"
+                        placeholder="ex: 2015"
+                        step="1"
+                        min="1990"
+                        max="2026"
+                        value="{{ safe_form.get('an_fabricatie', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="kilometraj">Kilometraj (0–1.000.000 km)</label>
+                    <input
+                        type="number"
+                        id="kilometraj"
+                        name="kilometraj"
+                        placeholder="ex: 150000"
+                        step="1"
+                        min="0"
+                        max="1000000"
+                        value="{{ safe_form.get('kilometraj', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="capacitate_cm3">Capacitate cilindrică (max 5000 cm³)</label>
+                    <input
+                        type="number"
+                        id="capacitate_cm3"
+                        name="capacitate_cm3"
+                        placeholder="ex: 1498"
+                        step="any"
+                        min="0.01"
+                        max="5000"
+                        value="{{ safe_form.get('capacitate_cm3', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="putere_cp">Putere (max 800 CP)</label>
+                    <input
+                        type="number"
+                        id="putere_cp"
+                        name="putere_cp"
+                        placeholder="ex: 105"
+                        step="any"
+                        min="0.01"
+                        max="800"
+                        value="{{ safe_form.get('putere_cp', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="marca">Marcă</label>
+                    <select id="marca" name="marca" required>
+                        <option value="" disabled {% if not safe_form.get('marca') %}selected{% endif %}>Alege marca</option>
+                        {% for opt in cat_options.get('marca', []) %}
+                        <option value="{{ opt }}" {% if safe_form.get('marca') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="model">Model (opțional)</label>
+                    <select id="model" name="model">
+                        <option value="">Oricare model (opțional)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="combustibil">Combustibil</label>
+                    <select id="combustibil" name="combustibil" required>
+                        <option value="" disabled {% if not safe_form.get('combustibil') %}selected{% endif %}>Alege combustibilul</option>
+                        {% for opt in cat_options.get('combustibil', []) %}
+                        <option value="{{ opt }}" {% if safe_form.get('combustibil') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transmisie">Transmisie</label>
+                    <select id="transmisie" name="transmisie" required>
+                        <option value="" disabled {% if not safe_form.get('transmisie') %}selected{% endif %}>Alege transmisia</option>
+                        {% for opt in cat_options.get('transmisie', []) %}
+                        <option value="{{ opt }}" {% if safe_form.get('transmisie') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit">Estimează prețul</button>
+            </form>
+
+            {% if pret_estimat is not none %}
+            <div class="alert alert-success">
+                Preț estimat:
+                <span class="price">{{ pret_estimat }}</span>
             </div>
+            {% endif %}
 
-            <div class="form-group">
-                <label for="kilometraj">Kilometraj (0–1.000.000 km)</label>
-                <input
-                    type="number"
-                    id="kilometraj"
-                    name="kilometraj"
-                    placeholder="ex: 150000"
-                    step="1"
-                    min="0"
-                    max="1000000"
-                    value="{{ form_data.get('kilometraj', '') if form_data else '' }}"
-                    required
-                >
+            {% if error %}
+            <div class="alert alert-error">
+                {{ error }}
             </div>
-
-            <div class="form-group">
-                <label for="capacitate_cm3">Capacitate cilindrică (max 5000 cm³)</label>
-                <input
-                    type="number"
-                    id="capacitate_cm3"
-                    name="capacitate_cm3"
-                    placeholder="ex: 1498"
-                    step="any"
-                    min="1"
-                    max="5000"
-                    value="{{ form_data.get('capacitate_cm3', '') if form_data else '' }}"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="putere_cp">Putere (max 800 CP)</label>
-                <input
-                    type="number"
-                    id="putere_cp"
-                    name="putere_cp"
-                    placeholder="ex: 105"
-                    step="any"
-                    min="1"
-                    max="800"
-                    value="{{ form_data.get('putere_cp', '') if form_data else '' }}"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="marca">Marcă</label>
-                <select id="marca" name="marca" required>
-                    <option value="" disabled {% if not form_data.get('marca') %}selected{% endif %}>Alege marca</option>
-                    {% for opt in cat_options.get('marca', []) %}
-                    <option value="{{ opt }}" {% if form_data.get('marca') == opt %}selected{% endif %}>{{ opt }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="model">Model (opțional)</label>
-                <select id="model" name="model">
-                    <option value="">Oricare model (opțional)</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="combustibil">Combustibil</label>
-                <select id="combustibil" name="combustibil" required>
-                    <option value="" disabled {% if not form_data.get('combustibil') %}selected{% endif %}>Alege combustibilul</option>
-                    {% for opt in cat_options.get('combustibil', []) %}
-                    <option value="{{ opt }}" {% if form_data.get('combustibil') == opt %}selected{% endif %}>{{ opt }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="transmisie">Transmisie</label>
-                <select id="transmisie" name="transmisie" required>
-                    <option value="" disabled {% if not form_data.get('transmisie') %}selected{% endif %}>Alege transmisia</option>
-                    {% for opt in cat_options.get('transmisie', []) %}
-                    <option value="{{ opt }}" {% if form_data.get('transmisie') == opt %}selected{% endif %}>{{ opt }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <button type="submit">Estimează prețul</button>
-        </form>
-
-        {% if pret_estimat is not none %}
-        <div class="alert alert-success">
-            Preț estimat:
-            <span class="price">{{ pret_estimat }}</span>
-        </div>
-        {% endif %}
-
-        {% if error %}
-        <div class="alert alert-error">
-            {{ error }}
-        </div>
-        {% endif %}
+            {% endif %}
         </main>
 
-        <script>
-        (() => {
-            const brandModels = {{ brand_models | tojson }};
-            const initialModel = {{ form_data.get('model', '') | tojson }};
-            const brandSelect = document.getElementById("marca");
-            const modelSelect = document.getElementById("model");
-
-            function updateModelOptions(selectedModel) {
-                if (!brandSelect || !modelSelect) return;
-                const brand = brandSelect.value;
-                const models = brandModels[brand] || [];
-
-                modelSelect.innerHTML = "";
-                const defaultOpt = document.createElement("option");
-                defaultOpt.value = "";
-                defaultOpt.textContent = brand
-                    ? "Oricare model (opțional)"
-                    : "Selectează mai întâi marca (opțional)";
-                modelSelect.appendChild(defaultOpt);
-
-                models.forEach((m) => {
-                    const opt = document.createElement("option");
-                    opt.value = m;
-                    opt.textContent = m;
-                    if (selectedModel && m === selectedModel) {
-                        opt.selected = true;
-                    }
-                    modelSelect.appendChild(opt);
-                });
-
-                modelSelect.disabled = !brand;
-            }
-
-            if (brandSelect && modelSelect) {
-                brandSelect.addEventListener("change", () => updateModelOptions(""));
-                updateModelOptions(initialModel);
-            }
-        })();
-    </script>
-
-    {% if charts %}
+        {% if charts %}
         <section class="chart-card" aria-label="Grafic comparativ">
             <div>
                 <h2>Evaluare model: <span id="chartTitleLabel">{{ charts['general']['label'] }}</span> (<span id="chartDesc">{{ charts['general']['desc'] }}</span>)</h2>
@@ -425,7 +386,7 @@
                     {% endfor %}
                 </div>
                 <div class="chart-wrapper">
-                    <canvas id="comparisonChart" aria-label="Grafic valoare estimată versus valoare reală pe 100 de exemple"></canvas>
+                    <canvas id="comparisonChart" aria-label="Grafic valoare estimată versus valoare reală"></canvas>
                 </div>
                 <div class="point-details" id="pointDetails" role="region" aria-live="polite"></div>
             </div>
@@ -440,7 +401,7 @@
     <script>
         (() => {
             const brandModels = {{ brand_models | tojson }};
-            const initialModel = {{ form_data.get('model', '') | tojson }};
+            const initialModel = {{ safe_form.get('model', '') | tojson }};
             const brandSelect = document.getElementById("marca");
             const modelSelect = document.getElementById("model");
 
@@ -495,6 +456,14 @@
             const ctx = canvas.getContext("2d");
             const pad = { top: 24, right: 24, bottom: 52, left: 74 };
 
+            const escapeHtml = (str) =>
+                String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+
             const formatEur = (val) =>
                 Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
 
@@ -539,6 +508,8 @@
                 const dpr = window.devicePixelRatio || 1;
                 const width = canvas.clientWidth;
                 const height = canvas.clientHeight;
+                if (!width || !height) return;
+
                 canvas.width = width * dpr;
                 canvas.height = height * dpr;
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -738,12 +709,16 @@
 
                 const p = screenPoints[bestIdx].data;
                 const errorEur = Math.abs(p.real - p.estimat);
+                const safeMarca = escapeHtml(p.marca);
+                const safeModel = escapeHtml(p.model);
+                const safeAn = escapeHtml(p.an);
+
                 detailsBox.innerHTML = `
-                    <div class="point-details-title">${p.marca} ${p.model}</div>
+                    <div class="point-details-title">${safeMarca} ${safeModel}</div>
                     <div class="point-details-grid">
-                        <div class="point-details-item"><span>Marcă</span><strong>${p.marca}</strong></div>
-                        <div class="point-details-item"><span>Model</span><strong>${p.model || "—"}</strong></div>
-                        <div class="point-details-item"><span>An fabricație</span><strong>${p.an}</strong></div>
+                        <div class="point-details-item"><span>Marcă</span><strong>${safeMarca}</strong></div>
+                        <div class="point-details-item"><span>Model</span><strong>${safeModel || "—"}</strong></div>
+                        <div class="point-details-item"><span>An fabricație</span><strong>${safeAn}</strong></div>
                         <div class="point-details-item"><span>Preț real</span><strong>${formatEur(p.real)}</strong></div>
                         <div class="point-details-item"><span>Preț estimat</span><strong>${formatEur(p.estimat)}</strong></div>
                         <div class="point-details-item"><span>Eroare (|real − estimat|)</span><strong>${formatEur(errorEur)}</strong></div>

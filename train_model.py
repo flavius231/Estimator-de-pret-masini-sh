@@ -22,6 +22,12 @@ def main():
     """Train a RandomForestRegressor pipeline on numeric and categorical car features."""
     df = pd.read_csv(DATA_PATH).dropna(subset=NUM_COLS + ["marca", "combustibil", "transmisie", "pret"]).copy()
     df["model"] = df["model"].fillna("") if "model" in df.columns else ""
+
+    for col in CAT_COLS:
+        df[col] = df[col].astype(str).str.strip()
+
+    df = df.drop_duplicates(subset=NUM_COLS + CAT_COLS + ["pret"])
+
     X = df[NUM_COLS + CAT_COLS]
     y = df["pret"]
 

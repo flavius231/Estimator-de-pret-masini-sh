@@ -1,4 +1,5 @@
 import math
+import os
 from pathlib import Path
 
 import joblib
@@ -43,6 +44,11 @@ MODEL_COLS = ALL_COLS + ["model"]
 
 app = Flask(__name__)
 
+if not MODEL_PATH.exists():
+    raise FileNotFoundError(f"Lipsește modelul {MODEL_PATH}. Rulează mai întâi 'python train_model.py'.")
+if not DATA_PATH.exists():
+    raise FileNotFoundError(f"Lipsește setul de date {DATA_PATH}. Rulează mai întâi 'python converteste.py'.")
+
 model = joblib.load(MODEL_PATH)
 
 
@@ -60,12 +66,14 @@ def _load_dataset_and_charts():
     """Load categorical options and build 5 distinct 100-car chart datasets by price tier."""
     df = pd.read_csv(DATA_PATH).dropna(subset=ALL_COLS + ["pret"]).copy()
     df["model"] = df["model"].fillna("") if "model" in df.columns else ""
+
+    for col in CAT_COLS + ["model"]:
+        df[col] = df[col].astype(str).str.strip()
+
     df["_real_eur"] = [_to_eur_int(val) for val in df["pret"].to_numpy(dtype=float)]
-    cat_options = {col: sorted(df[col].astype(str).unique().tolist()) for col in CAT_COLS}
+    cat_options = {col: sorted(df[col].unique().tolist()) for col in CAT_COLS}
     brand_models = {
-        str(marca): sorted(
-            [m for m in grp["model"].astype(str).unique().tolist() if m]
-        )
+        str(marca): sorted([m for m in grp["model"].unique().tolist() if m])
         for marca, grp in df.groupby("marca")
     }
 
@@ -80,7 +88,7 @@ def _load_dataset_and_charts():
         (40_000, 50_000, 14),
         (50_000, 60_000, 14),
         (60_000, 70_000, 10),
-        (70_000, 80_000, 2),
+        (70_000, 100_000, 2),
     )
 
     for key, label, desc, min_eur, max_eur, seed in CHART_SPECS:
@@ -93,7 +101,11 @@ def _load_dataset_and_charts():
                 if len(avail) > 0:
                     parts.append(avail.sample(n=min(n_take, len(avail)), random_state=seed))
             subset = df[df["_real_eur"] <= 100_000]
-            sample_df = pd.concat(parts).sample(frac=1, random_state=seed)
+            sample_df = (
+                pd.concat(parts).sample(frac=1, random_state=seed)
+                if parts
+                else subset.iloc[0:0]
+            )
         else:
             mask = pd.Series(True, index=df.index)
             if min_eur is not None:
@@ -104,32 +116,40 @@ def _load_dataset_and_charts():
             subset = df[mask]
             unused = subset.drop(index=used_indices, errors="ignore")
             pool = unused if len(unused) >= SAMPLE_SIZE else subset
-            sample_df = pool.sample(n=min(SAMPLE_SIZE, len(pool)), random_state=seed)
+            sample_df = (
+                pool.sample(n=min(SAMPLE_SIZE, len(pool)), random_state=seed)
+                if len(pool) > 0
+                else pool
+            )
 
         used_indices.update(sample_df.index.tolist())
 
-        raw_preds = model.predict(sample_df[MODEL_COLS])
-        real_eur = sample_df["_real_eur"].to_numpy(dtype=int)
-        pred_eur = np.array([_to_eur_int(val) for val in raw_preds], dtype=int)
-        abs_err = np.abs(pred_eur - real_eur)
-        mae_eur = int(round(float(np.mean(abs_err))))
-        mape_pct = float(np.mean(abs_err / np.maximum(real_eur, 1)) * 100.0)
-        points = [
-            {
-                "marca": str(marca),
-                "model": str(car_model),
-                "an": int(an),
-                "real": int(r),
-                "estimat": int(p),
-            }
-            for marca, car_model, an, r, p in zip(
-                sample_df["marca"],
-                sample_df["model"],
-                sample_df["an_fabricatie"],
-                real_eur,
-                pred_eur,
-            )
-        ]
+        if len(sample_df) > 0:
+            raw_preds = model.predict(sample_df[MODEL_COLS])
+            real_eur = sample_df["_real_eur"].to_numpy(dtype=int)
+            pred_eur = np.array([_to_eur_int(val) for val in raw_preds], dtype=int)
+            abs_err = np.abs(pred_eur - real_eur)
+            mae_eur = int(round(float(np.mean(abs_err))))
+            mape_pct = float(np.mean(abs_err / np.maximum(real_eur, 1)) * 100.0)
+            points = [
+                {
+                    "marca": str(marca),
+                    "model": str(car_model),
+                    "an": int(an),
+                    "real": int(r),
+                    "estimat": int(p),
+                }
+                for marca, car_model, an, r, p in zip(
+                    sample_df["marca"],
+                    sample_df["model"],
+                    sample_df["an_fabricatie"],
+                    real_eur,
+                    pred_eur,
+                )
+            ]
+        else:
+            mae_eur, mape_pct, points = 0, 0.0, []
+
         unique_count = len({(pt["real"], pt["estimat"]) for pt in points})
 
         charts[key] = {
@@ -219,6 +239,7 @@ def predict():
     except ValueError as exc:
         return _render_page(error=str(exc), form_data=form_data), 400
     except Exception:
+        app.logger.exception("Eroare neașteptată la calcularea predicției")
         return _render_page(
             error="A apărut o eroare la calcularea predicției. Verifică datele introduse.",
             form_data=form_data,
@@ -226,4 +247,5 @@ def predict():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(debug=debug_mode)
