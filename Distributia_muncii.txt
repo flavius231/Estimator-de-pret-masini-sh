@@ -1,0 +1,15 @@
+Anghel Flavius Ionut:
+-cules datele.csv 
+-convertit datele pentru folderele .pkl
+-facut fisier converteste.py
+-requirements.txt
+
+Grigore Stefan:
+-a facut fisierul app.py
+-a realizat train_model.py
+-prezentare.tex
+- a facut folderul notebooks + continut
+
+
+Unde am lucrat amandoi:
+-am facut impreuna index.html
