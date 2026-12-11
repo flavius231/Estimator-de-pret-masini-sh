@@ -53,17 +53,17 @@ model = joblib.load(MODEL_PATH)
 
 
 def _to_eur_int(amount_inr: float) -> int:
-    """Convert an INR price to a non-negative integer EUR amount."""
+    """Converteste din INR in EUR si rotunjeste ."""
     return max(0, int(round(amount_inr * INR_TO_EUR)))
 
 
 def _format_eur(amount_eur: int) -> str:
-    """Format an integer EUR amount with dot thousands separator and € symbol."""
+    """Formatează o sumă întreagă în EUR, folosind punctul ca separator pentru mii și simbolul €."""
     return f"{amount_eur:,}".replace(",", ".") + " €"
 
 
 def _load_dataset_and_charts():
-    """Load categorical options and build 5 distinct 100-car chart datasets by price tier."""
+    """Pregateste datele statistice si pentru formular si pentru cele 5 grafice ."""
     df = pd.read_csv(DATA_PATH).dropna(subset=ALL_COLS + ["pret"]).copy()
     df["model"] = df["model"].fillna("") if "model" in df.columns else ""
 
@@ -170,7 +170,7 @@ CAT_OPTIONS, BRAND_MODELS, CHARTS = _load_dataset_and_charts()
 
 
 def _parse_features(form):
-    """Parse and validate numeric and categorical inputs as a single-row DataFrame."""
+    """Analizează și validează datele de intrare numerice și categorice sub forma unui DataFrame cu un singur rând."""
     row = {}
     for field_name, label, caster, min_val, max_val, min_inclusive in FEATURE_FIELDS:
         raw_value = (form.get(field_name) or "").strip()
@@ -209,7 +209,7 @@ def _parse_features(form):
 
 
 def _render_page(pret_estimat=None, error=None, form_data=None):
-    """Render the main page along with dropdown options and the 5 comparison charts."""
+    """Afișează pagina principală, împreună cu opțiunile din meniurile derulante și cele 5 grafice de comparație.."""
     return render_template(
         "index.html",
         pret_estimat=pret_estimat,
@@ -223,7 +223,7 @@ def _render_page(pret_estimat=None, error=None, form_data=None):
 
 @app.route("/", methods=["GET"])
 def index():
-    """Render the main prediction form."""
+    """Afișează formularul principal de predicție."""
     return _render_page()
 
 
